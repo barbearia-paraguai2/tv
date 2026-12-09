@@ -38,14 +38,14 @@ var CONTEUDO = [
     cta: "Agende seu horário!",
     contatoRotulo: "WhatsApp",
     contato: "43 99692-8288",
-    segundos: 12,
-    ativo: false
+    segundos: 12
   },
   {
     // Arte original da cliente, guardada para comparar
     tipo: "imagem",
     arquivo: "artes/protese-capilar.jpg",
-    segundos: 12
+    segundos: 12,
+    ativo: false
   },
   {
     tipo: "cartaz",
