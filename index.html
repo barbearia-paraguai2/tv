@@ -302,6 +302,10 @@
       // Sem o parametro (celular, computador ou aparelho que ja gira a imagem) so ajusta o tamanho.
       var giro = (/[?&]giro=([12])/.exec(location.search || '') || [])[1];
 
+      // Quantos pixels de verdade a tela usa para cada ponto do palco de 1080x1920.
+      // Perto de 1: a TV desenha em Full HD. Perto de 2: desenha em 4K e vale carregar a arte grande.
+      var pixelsPorPonto = 1;
+
       function ajustar() {
         var vw = window.innerWidth;
         var vh = window.innerHeight;
@@ -319,6 +323,7 @@
             ? 'translate(' + (ox + 1920 * s) + 'px, ' + oy + 'px) rotate(90deg) scale(' + s + ')'
             : 'translate(' + ox + 'px, ' + (oy + 1080 * s) + 'px) rotate(-90deg) scale(' + s + ')';
         }
+        pixelsPorPonto = s * (window.devicePixelRatio || 1);
       }
       window.addEventListener('resize', ajustar);
       ajustar();
@@ -351,7 +356,8 @@
       function htmlDoSlide(s) {
         var h = '';
         if (s.tipo === 'imagem') {
-          return '<img src="' + esc(s.arquivo) + '" alt="">';
+          // A arte 4K pesa 4 vezes mais na memoria da TV: so entra quando a tela consegue mostrar
+          return '<img src="' + esc(s.arquivoGrande && pixelsPorPonto > 1.2 ? s.arquivoGrande : s.arquivo) + '" alt="">';
         }
         if (s.tipo === 'video') {
           return '<video src="' + esc(s.arquivo) + '" muted playsinline preload="auto"></video>';
@@ -477,6 +483,18 @@
         if (fixo) return;
         andarBarra(segundos);
         relogio = setTimeout(proximo, segundos * 1000);
+      }
+
+      // ?info=1 escreve na tela como este navegador desenha (para saber se a TV usa Full HD ou 4K)
+      if (/[?&]info=1/.test(location.search || '')) {
+        var info = document.createElement('div');
+        info.style.cssText = 'position:absolute;left:30px;top:30px;z-index:9;padding:16px 22px;border-radius:12px;' +
+          'background:rgba(0,0,0,0.8);color:#fff;font-size:34px;font-weight:700;line-height:1.4';
+        info.innerHTML = 'janela ' + window.innerWidth + ' x ' + window.innerHeight +
+          '<br>densidade ' + (window.devicePixelRatio || 1) +
+          '<br>pixels por ponto ' + pixelsPorPonto.toFixed(2) +
+          '<br>arte ' + (pixelsPorPonto > 1.2 ? 'grande (4K)' : 'normal (Full HD)');
+        palco.appendChild(info);
       }
 
       proximo();

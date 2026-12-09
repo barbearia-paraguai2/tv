@@ -6,7 +6,7 @@
 //   lista   -> { titulo, itens: [..], rodape, tema }
 //   servico -> { foto, lema: [..], titulo1, titulo2, chamada1, chamada2, fotoApoio, legendas: [..],
 //                beneficios: [..], cta, contatoRotulo, contato }   anuncio de um servico, com textos nitidos
-//   imagem  -> { arquivo }   arte pronta em pe, 1080 x 1920
+//   imagem  -> { arquivo, arquivoGrande }   arte pronta em pe: 1080 x 1920 e, se tiver, a mesma em 2160 x 3840
 //   video   -> { arquivo }   video em pe, sem som (toca ate o fim)
 //
 // Em qualquer item: segundos (tempo na tela, padrao 8), tema ("noite", "ouro" ou "claro")
@@ -24,9 +24,10 @@ var CONTEUDO = [
     segundos: 6
   },
   {
-    // Arte da cliente em alta (original 2160 x 3840, reduzida para a resolucao da TV)
+    // Arte da cliente. O player usa a grande so quando a tela desenha em 4K
     tipo: "imagem",
     arquivo: "artes/protese-capilar.jpg",
+    arquivoGrande: "artes/protese-capilar-4k.jpg",
     segundos: 12
   },
   {
