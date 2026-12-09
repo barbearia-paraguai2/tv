@@ -22,6 +22,11 @@ var CONTEUDO = [
     segundos: 6
   },
   {
+    tipo: "imagem",
+    arquivo: "artes/protese-capilar.jpg",
+    segundos: 12
+  },
+  {
     tipo: "cartaz",
     tema: "ouro",
     selo: "Promoção",
