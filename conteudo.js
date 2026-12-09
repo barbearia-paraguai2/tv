@@ -31,16 +31,6 @@ var CONTEUDO = [
     segundos: 12
   },
   {
-    tipo: "cartaz",
-    tema: "ouro",
-    selo: "Promoção",
-    titulo: "Corte + Barba",
-    linhas: ["Faça os dois no mesmo dia", "e ganhe a sobrancelha"],
-    destaque: "Só esta semana",
-    rodape: "Exemplo: aqui entra a promoção de vocês",
-    segundos: 9
-  },
-  {
     tipo: "lista",
     titulo: "Serviços",
     itens: [
