@@ -218,6 +218,22 @@
       window.addEventListener('resize', ajustar);
       ajustar();
 
+      // O navegador da TV so entra em tela cheia a pedido de quem esta usando:
+      // um OK no controle (clique) ou qualquer tecla esconde a barra dele.
+      function telaCheia() {
+        var raiz = document.documentElement;
+        var pedir = raiz.requestFullscreen || raiz.webkitRequestFullscreen || raiz.webkitRequestFullScreen;
+        if (!pedir || document.fullscreenElement || document.webkitFullscreenElement) return;
+        try {
+          var pedido = pedir.call(raiz);
+          if (pedido && pedido.catch) pedido.catch(function() {});
+        } catch (e) {}
+      }
+      document.addEventListener('click', telaCheia);
+      document.addEventListener('keydown', telaCheia);
+      document.addEventListener('fullscreenchange', ajustar);
+      document.addEventListener('webkitfullscreenchange', ajustar);
+
       function esc(texto) {
         return String(texto == null ? '' : texto)
           .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
