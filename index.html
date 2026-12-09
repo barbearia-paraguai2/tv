@@ -292,9 +292,11 @@
     <div id="barra"></div>
   </div>
 
-  <script src="conteudo.js"></script>
   <script>
-    (function() {
+    // Ligado pela vigia quando ha conteudo novo no site: o rodizio recarrega na proxima troca de tela
+    var recarregar = false;
+
+    function iniciar(versao) {
       var palco = document.getElementById('palco');
       var barra = document.getElementById('barra');
 
@@ -349,6 +351,10 @@
           .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       }
 
+      function midia(caminho) {
+        return esc(caminho) + '?v=' + versao;
+      }
+
       function marca() {
         return '<div class="marca">' + esc(MARCA) + '</div>';
       }
@@ -357,14 +363,14 @@
         var h = '';
         if (s.tipo === 'imagem') {
           // A arte 4K pesa 4 vezes mais na memoria da TV: so entra quando a tela consegue mostrar
-          return '<img src="' + esc(s.arquivoGrande && pixelsPorPonto > 1.2 ? s.arquivoGrande : s.arquivo) + '" alt="">';
+          return '<img src="' + midia(s.arquivoGrande && pixelsPorPonto > 1.2 ? s.arquivoGrande : s.arquivo) + '" alt="">';
         }
         if (s.tipo === 'video') {
-          return '<video src="' + esc(s.arquivo) + '" muted playsinline preload="auto"></video>';
+          return '<video src="' + midia(s.arquivo) + '" muted playsinline preload="auto"></video>';
         }
         if (s.tipo === 'servico') {
           h += '<div class="sv-topo">';
-          if (s.foto) h += '<img class="sv-foto" src="' + esc(s.foto) + '" alt="">';
+          if (s.foto) h += '<img class="sv-foto" src="' + midia(s.foto) + '" alt="">';
           h += '<div class="sv-lema"><div class="sv-marca">' + esc(MARCA) + '</div>';
           if (s.lema && s.lema.length) h += '<div class="sv-lema-linha"></div><div class="sv-lema-texto">' + s.lema.map(esc).join('<br>') + '</div>';
           h += '</div></div>';
@@ -372,7 +378,7 @@
           if (s.chamada1 || s.chamada2) h += '<div class="sv-chamada">' + esc(s.chamada1) + '<br><span>' + esc(s.chamada2) + '</span></div>';
           h += '<div class="sv-prova">';
           if (s.fotoApoio) {
-            h += '<div class="sv-apoio"><img src="' + esc(s.fotoApoio) + '" alt="">';
+            h += '<div class="sv-apoio"><img src="' + midia(s.fotoApoio) + '" alt="">';
             if (s.legendas && s.legendas.length) h += '<div class="sv-legendas">' + s.legendas.map(function(l) { return '<div>' + esc(l) + '</div>'; }).join('') + '</div>';
             h += '</div>';
           }
@@ -431,8 +437,6 @@
 
       var atual = -1;
       var relogio = null;
-      var inicio = Date.now();
-      var RECARREGAR_APOS = 30 * 60 * 1000; // busca conteudo novo sem ninguem mexer na TV
 
       function andarBarra(segundos) {
         barra.style.transition = 'none';
@@ -450,9 +454,8 @@
           i = (i + 1) % n;
           if (!slides[i].falhou) break;
         }
-        // Fim de uma volta completa: bom momento para recarregar sem cortar um slide
-        if (i <= atual && Date.now() - inicio > RECARREGAR_APOS && navigator.onLine !== false) {
-          location.reload();
+        if (recarregar) {
+          abrirDeNovo();
           return;
         }
         mostrar(i);
@@ -498,7 +501,74 @@
       }
 
       proximo();
-    })();
+    }
+
+    // ---- Atualizacao sozinha: ninguem precisa recarregar a TV pelo controle ----
+
+    var CONFERIR_A_CADA = 2 * 60 * 1000;
+    var REABRIR_APOS = 6 * 60 * 60 * 1000; // pagina aberta por muitas horas pesa na memoria da TV
+
+    function buscar(endereco) {
+      var sep = endereco.indexOf('?') === -1 ? '?' : '&';
+      return fetch(endereco + sep + 't=' + Date.now(), { cache: 'no-store' }).then(function(r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.text();
+      });
+    }
+
+    function assinatura(texto) {
+      var h = 0;
+      for (var i = 0; i < texto.length; i++) h = (h * 31 + texto.charCodeAt(i)) | 0;
+      return String(h >>> 0);
+    }
+
+    // Abre a pagina num endereco novo (r=hora), para o navegador nao servir a copia guardada
+    function abrirDeNovo() {
+      var busca = (location.search || '').replace(/^\?/, '').split('&').filter(function(p) {
+        return p && p.indexOf('r=') !== 0;
+      });
+      busca.push('r=' + Date.now());
+      location.replace(location.pathname + '?' + busca.join('&'));
+    }
+
+    // Compara o que esta no site com o que esta rodando. So marca para recarregar depois de
+    // conseguir falar com o site: sem internet, a TV continua passando o que ja tem.
+    function vigiar(listaRodando) {
+      var paginaRodando = null;
+      var aberta = Date.now();
+      fetch(location.href, { cache: 'force-cache' }).then(function(r) { return r.text(); }).then(function(t) {
+        paginaRodando = t;
+      }, function() {});
+
+      setInterval(function() {
+        Promise.all([buscar('conteudo.js'), buscar(location.pathname)]).then(function(novo) {
+          var listaMudou = listaRodando === null || novo[0] !== listaRodando;
+          var paginaMudou = paginaRodando !== null && novo[1] !== paginaRodando;
+          if (listaMudou || paginaMudou || Date.now() - aberta > REABRIR_APOS) recarregar = true;
+        }, function() {});
+      }, CONFERIR_A_CADA);
+    }
+
+    function carregarLista(texto) {
+      var s = document.createElement('script');
+      s.text = texto;
+      document.body.appendChild(s);
+    }
+
+    buscar('conteudo.js').then(function(texto) {
+      carregarLista(texto);
+      iniciar(assinatura(texto));
+      vigiar(texto);
+    }, function() {
+      // Sem internet na hora de abrir: usa a copia que o navegador tiver guardado
+      var s = document.createElement('script');
+      s.src = 'conteudo.js';
+      s.onload = function() {
+        iniciar('0');
+        vigiar(null);
+      };
+      document.body.appendChild(s);
+    });
   </script>
 </body>
 </html>
