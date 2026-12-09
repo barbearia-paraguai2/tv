@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#05070c">
+  <title>TV - Barbearia do Paraguai</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #05070c;
+    }
+
+    /* Tela em pe, sempre desenhada em 1080x1920. O script ajusta o tamanho e, se a TV
+       nao gira a imagem sozinha (?giro=1 ou 2), deita o conteudo para ele aparecer em pe. */
+    #palco {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      transform-origin: top left;
+      font-family: 'Inter', Arial, sans-serif;
+      color: #eef2f7;
+      background: #0a1628;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .slide {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      transition: opacity 0.9s ease;
+    }
+
+    .slide.ativo { opacity: 1; }
+
+    /* Temas dos cartazes */
+    .tema-noite {
+      background: linear-gradient(160deg, #0a1628 0%, #0f2a4a 55%, #0a1628 100%);
+      color: #eef2f7;
+    }
+    .tema-ouro {
+      background: linear-gradient(160deg, #f5d060 0%, #d4af37 55%, #b8922a 100%);
+      color: #0a1628;
+    }
+    .tema-claro {
+      background: linear-gradient(160deg, #f7f4ec 0%, #e9e3d3 100%);
+      color: #0a1628;
+    }
+
+    .marca {
+      flex-shrink: 0;
+      padding-top: 70px;
+      text-align: center;
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: 12px;
+      text-transform: uppercase;
+      color: #d4af37;
+    }
+    .tema-ouro .marca, .tema-claro .marca { color: #0a1628; opacity: 0.75; }
+
+    .miolo {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 0 90px 120px;
+      min-height: 0;
+    }
+
+    .selo {
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: 8px;
+      text-transform: uppercase;
+      padding: 16px 38px;
+      border: 3px solid currentColor;
+      border-radius: 60px;
+      margin-bottom: 70px;
+      color: #d4af37;
+    }
+    .tema-ouro .selo, .tema-claro .selo { color: #0a1628; }
+
+    .titulo {
+      font-size: 128px;
+      line-height: 1.02;
+      font-weight: 900;
+      letter-spacing: -2px;
+      text-transform: uppercase;
+    }
+
+    .linhas {
+      margin-top: 50px;
+      font-size: 54px;
+      line-height: 1.35;
+      font-weight: 500;
+      opacity: 0.85;
+    }
+
+    .destaque {
+      margin-top: 80px;
+      padding: 34px 64px;
+      border-radius: 28px;
+      font-size: 76px;
+      font-weight: 900;
+      background: linear-gradient(135deg, #d4af37, #f5d060);
+      color: #0a1628;
+    }
+    .tema-ouro .destaque, .tema-claro .destaque { background: #0a1628; color: #f5d060; }
+
+    .rodape {
+      position: absolute;
+      left: 60px;
+      right: 60px;
+      bottom: 110px;
+      text-align: center;
+      font-size: 30px;
+      font-weight: 500;
+      opacity: 0.55;
+    }
+
+    /* Capa */
+    .capa .miolo { padding-bottom: 0; }
+    .capa-linha { width: 220px; height: 4px; background: #d4af37; margin: 60px 0; }
+    .capa-pequeno { font-size: 78px; font-weight: 600; letter-spacing: 26px; text-transform: uppercase; padding-left: 26px; }
+    .capa-meio { font-size: 54px; font-weight: 500; letter-spacing: 16px; text-transform: uppercase; margin: 18px 0 6px; opacity: 0.8; padding-left: 16px; }
+    .capa-grande {
+      font-size: 172px;
+      line-height: 1;
+      font-weight: 900;
+      text-transform: uppercase;
+      background: linear-gradient(135deg, #d4af37, #f5d060, #d4af37);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .capa-sub { font-size: 48px; font-weight: 500; opacity: 0.8; }
+
+    /* Lista (servicos, avisos) */
+    .lista .miolo { justify-content: flex-start; padding-top: 90px; }
+    .lista .titulo { font-size: 104px; color: #d4af37; margin-bottom: 50px; }
+    .tema-ouro.lista .titulo, .tema-claro.lista .titulo { color: #0a1628; }
+    .lista-item {
+      width: 100%;
+      padding: 27px 0;
+      font-size: 60px;
+      font-weight: 700;
+      border-bottom: 2px solid rgba(212, 175, 55, 0.28);
+    }
+    .lista-item:last-child { border-bottom: none; }
+
+    /* Arte pronta (imagem) e video ocupam a tela toda */
+    .cheio { background: #000; }
+    .cheio img, .cheio video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Tempo do slide */
+    #barra {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 10px;
+      width: 0;
+      background: #d4af37;
+      z-index: 5;
+    }
+  </style>
+</head>
+<body>
+  <div id="palco">
+    <div id="barra"></div>
+  </div>
+
+  <script src="conteudo.js"></script>
+  <script>
+    (function() {
+      var palco = document.getElementById('palco');
+      var barra = document.getElementById('barra');
+
+      // ?giro=1: TV girada no sentido horario (logo da Samsung na esquerda). ?giro=2: anti-horario.
+      // Sem o parametro (celular, computador ou aparelho que ja gira a imagem) so ajusta o tamanho.
+      var giro = (/[?&]giro=([12])/.exec(location.search || '') || [])[1];
+
+      function ajustar() {
+        var vw = window.innerWidth;
+        var vh = window.innerHeight;
+        var s, ox, oy;
+        if (!giro) {
+          s = Math.min(vw / 1080, vh / 1920);
+          ox = (vw - 1080 * s) / 2;
+          oy = (vh - 1920 * s) / 2;
+          palco.style.transform = 'translate(' + ox + 'px, ' + oy + 'px) scale(' + s + ')';
+        } else {
+          s = Math.min(vw / 1920, vh / 1080);
+          ox = (vw - 1920 * s) / 2;
+          oy = (vh - 1080 * s) / 2;
+          palco.style.transform = giro === '2'
+            ? 'translate(' + (ox + 1920 * s) + 'px, ' + oy + 'px) rotate(90deg) scale(' + s + ')'
+            : 'translate(' + ox + 'px, ' + (oy + 1080 * s) + 'px) rotate(-90deg) scale(' + s + ')';
+        }
+      }
+      window.addEventListener('resize', ajustar);
+      ajustar();
+
+      function esc(texto) {
+        return String(texto == null ? '' : texto)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function marca() {
+        return '<div class="marca">' + esc(MARCA) + '</div>';
+      }
+
+      function htmlDoSlide(s) {
+        var h = '';
+        if (s.tipo === 'imagem') {
+          return '<img src="' + esc(s.arquivo) + '" alt="">';
+        }
+        if (s.tipo === 'video') {
+          return '<video src="' + esc(s.arquivo) + '" muted playsinline preload="auto"></video>';
+        }
+        if (s.tipo === 'capa') {
+          h += '<div class="miolo">';
+          h += '<div class="capa-pequeno">' + esc(s.pequeno) + '</div>';
+          if (s.meio) h += '<div class="capa-meio">' + esc(s.meio) + '</div>';
+          h += '<div class="capa-grande">' + esc(s.grande) + '</div>';
+          h += '<div class="capa-linha"></div>';
+          if (s.subtitulo) h += '<div class="capa-sub">' + esc(s.subtitulo) + '</div>';
+          h += '</div>';
+          return h;
+        }
+        if (s.tipo === 'lista') {
+          h += marca() + '<div class="miolo">';
+          h += '<div class="titulo">' + esc(s.titulo) + '</div>';
+          (s.itens || []).forEach(function(item) {
+            h += '<div class="lista-item">' + esc(item) + '</div>';
+          });
+          h += '</div>';
+        } else {
+          // cartaz
+          h += marca() + '<div class="miolo">';
+          if (s.selo) h += '<div class="selo">' + esc(s.selo) + '</div>';
+          h += '<div class="titulo">' + esc(s.titulo) + '</div>';
+          if (s.linhas && s.linhas.length) h += '<div class="linhas">' + s.linhas.map(esc).join('<br>') + '</div>';
+          if (s.destaque) h += '<div class="destaque">' + esc(s.destaque) + '</div>';
+          h += '</div>';
+        }
+        if (s.rodape) h += '<div class="rodape">' + esc(s.rodape) + '</div>';
+        return h;
+      }
+
+      var slides = (typeof CONTEUDO !== 'undefined' ? CONTEUDO : []).filter(function(s) { return s.ativo !== false; });
+      var elementos = slides.map(function(s) {
+        var el = document.createElement('div');
+        var cheio = s.tipo === 'imagem' || s.tipo === 'video';
+        el.className = 'slide ' + (cheio ? 'cheio' : (s.tipo === 'capa' ? 'capa ' : s.tipo === 'lista' ? 'lista ' : '') + 'tema-' + (s.tema || 'noite'));
+        el.innerHTML = htmlDoSlide(s);
+        // Arte ou video que nao carrega sai do rodizio em vez de deixar a tela preta
+        var midia = el.querySelector('img, video');
+        if (midia) midia.addEventListener('error', function() { s.falhou = true; });
+        palco.insertBefore(el, barra);
+        return el;
+      });
+
+      var atual = -1;
+      var relogio = null;
+      var inicio = Date.now();
+      var RECARREGAR_APOS = 30 * 60 * 1000; // busca conteudo novo sem ninguem mexer na TV
+
+      function andarBarra(segundos) {
+        barra.style.transition = 'none';
+        barra.style.width = '0';
+        barra.offsetWidth; // forca o navegador a aplicar o zero antes de animar
+        barra.style.transition = 'width ' + segundos + 's linear';
+        barra.style.width = '100%';
+      }
+
+      function proximo() {
+        var n = slides.length;
+        if (!n) return;
+        var i = atual;
+        for (var tentativas = 0; tentativas < n; tentativas++) {
+          i = (i + 1) % n;
+          if (!slides[i].falhou) break;
+        }
+        // Fim de uma volta completa: bom momento para recarregar sem cortar um slide
+        if (i <= atual && Date.now() - inicio > RECARREGAR_APOS && navigator.onLine !== false) {
+          location.reload();
+          return;
+        }
+        mostrar(i);
+      }
+
+      function mostrar(i) {
+        clearTimeout(relogio);
+        if (atual >= 0) {
+          elementos[atual].classList.remove('ativo');
+          var videoAnterior = elementos[atual].querySelector('video');
+          if (videoAnterior) videoAnterior.pause();
+        }
+        atual = i;
+        var s = slides[i];
+        var el = elementos[i];
+        el.classList.add('ativo');
+
+        var segundos = s.segundos || 8;
+        var video = el.querySelector('video');
+        if (video) {
+          // O video dita o tempo; o limite evita travar o rodizio se ele nao tocar
+          segundos = s.segundos || 60;
+          video.currentTime = 0;
+          video.onended = proximo;
+          var tocando = video.play();
+          if (tocando && tocando.catch) tocando.catch(function() { s.falhou = true; proximo(); });
+        }
+        andarBarra(segundos);
+        relogio = setTimeout(proximo, segundos * 1000);
+      }
+
+      proximo();
+    })();
+  </script>
+</body>
+</html>

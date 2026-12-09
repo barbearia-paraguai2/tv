@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="fundo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1d4ed8"/>
+      <stop offset="1" stop-color="#0a1628"/>
+    </linearGradient>
+  </defs>
+  <rect width="1080" height="1920" fill="url(#fundo)"/>
+  <circle cx="900" cy="330" r="420" fill="#f5d060" opacity="0.14"/>
+  <circle cx="140" cy="1650" r="520" fill="#f5d060" opacity="0.10"/>
+  <rect x="60" y="60" width="960" height="1800" rx="36" fill="none" stroke="#f5d060" stroke-width="6" opacity="0.7"/>
+  <g font-family="Inter, Arial, sans-serif" text-anchor="middle" fill="#ffffff">
+    <text x="540" y="700" font-size="54" font-weight="700" letter-spacing="14" fill="#f5d060">ARTE PRONTA</text>
+    <text x="540" y="900" font-size="150" font-weight="900">SUA ARTE</text>
+    <text x="540" y="1060" font-size="150" font-weight="900">AQUI</text>
+    <text x="540" y="1250" font-size="50" font-weight="500" opacity="0.85">Imagem ou vídeo em pé</text>
+    <text x="540" y="1330" font-size="50" font-weight="500" opacity="0.85">1080 × 1920</text>
+    <text x="540" y="1760" font-size="32" font-weight="500" opacity="0.6">Exemplo de arte enviada por vocês ou por um anunciante</text>
+  </g>
+</svg>
