@@ -57,7 +57,7 @@ var CONTEUDO = [
     segundos: 10
   },
   {
-    // Mesma oferta da arte acima, redesenhada pelo player (textos nitidos em qualquer tamanho)
+    // Mesma oferta da arte da cliente, redesenhada pelo player. Fora do rodizio: ela preferiu a arte.
     tipo: "servico",
     foto: "artes/protese-homem.jpg",
     lema: ["Confiança se vê", "no espelho"],
@@ -71,7 +71,8 @@ var CONTEUDO = [
     cta: "Agende seu horário!",
     contatoRotulo: "WhatsApp",
     contato: "43 99692-8288",
-    segundos: 12
+    segundos: 12,
+    ativo: false
   },
   {
     tipo: "imagem",
