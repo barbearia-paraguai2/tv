@@ -29,7 +29,7 @@ var CONTEUDO = [
     tipo: "imagem",
     arquivo: "artes/protese-capilar.jpg",
     arquivoGrande: "artes/protese-capilar-4k.jpg",
-    segundos: 12
+    segundos: 10
   },
   {
     tipo: "lista",
