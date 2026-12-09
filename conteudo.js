@@ -24,28 +24,10 @@ var CONTEUDO = [
     segundos: 6
   },
   {
-    // Refeito a partir da arte da cliente, que so existe em 360 x 638 e ficava borrada na TV
-    tipo: "servico",
-    foto: "artes/protese-homem.jpg",
-    lema: ["Confiança se vê", "no espelho"],
-    titulo1: "Prótese",
-    titulo2: "Capilar",
-    chamada1: "Cabelo novo,",
-    chamada2: "autoestima de volta!",
-    fotoApoio: "artes/protese-antes-depois.jpg",
-    legendas: ["Antes", "Depois"],
-    beneficios: ["Resultado natural", "Procedimento seguro", "Aplicação rápida", "Mais confiança"],
-    cta: "Agende seu horário!",
-    contatoRotulo: "WhatsApp",
-    contato: "43 99692-8288",
-    segundos: 12
-  },
-  {
-    // Arte original da cliente, guardada para comparar
+    // Arte da cliente em alta (original 2160 x 3840, reduzida para a resolucao da TV)
     tipo: "imagem",
     arquivo: "artes/protese-capilar.jpg",
-    segundos: 12,
-    ativo: false
+    segundos: 12
   },
   {
     tipo: "cartaz",
@@ -73,6 +55,23 @@ var CONTEUDO = [
       "Lavar e Hidratar"
     ],
     segundos: 10
+  },
+  {
+    // Mesma oferta da arte acima, redesenhada pelo player (textos nitidos em qualquer tamanho)
+    tipo: "servico",
+    foto: "artes/protese-homem.jpg",
+    lema: ["Confiança se vê", "no espelho"],
+    titulo1: "Prótese",
+    titulo2: "Capilar",
+    chamada1: "Cabelo novo,",
+    chamada2: "autoestima de volta!",
+    fotoApoio: "artes/protese-antes-depois.jpg",
+    legendas: ["Antes", "Depois"],
+    beneficios: ["Resultado natural", "Procedimento seguro", "Aplicação rápida", "Mais confiança"],
+    cta: "Agende seu horário!",
+    contatoRotulo: "WhatsApp",
+    contato: "43 99692-8288",
+    segundos: 12
   },
   {
     tipo: "imagem",
