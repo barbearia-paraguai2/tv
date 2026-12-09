@@ -75,7 +75,7 @@ var CONTEUDO = [
     tipo: "cartaz",
     tema: "claro",
     selo: "Espaço do parceiro",
-    titulo: "Seu negócio aqui",
+    titulo: "Seu anúncio aqui",
     linhas: ["Anuncie para quem passa", "pela barbearia todos os dias"],
     destaque: "Fale com a gente",
     rodape: "Exemplo de anúncio de parceiro",
