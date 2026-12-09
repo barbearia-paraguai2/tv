@@ -161,6 +161,111 @@
     }
     .lista-item:last-child { border-bottom: none; }
 
+    /* Anuncio de servico: foto, titulo, antes e depois, beneficios e contato.
+       Os textos sao desenhados pela TV, entao ficam nitidos mesmo com foto pequena. */
+    .servico { background: #060503; color: #fff; }
+    .sv-topo { position: relative; height: 600px; flex-shrink: 0; }
+    .sv-foto {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 640px;
+      height: 600px;
+      object-fit: cover;
+      object-position: center top;
+    }
+    .sv-topo::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background:
+        linear-gradient(90deg, #060503 40%, rgba(6, 5, 3, 0) 64%),
+        linear-gradient(0deg, #060503 2%, rgba(6, 5, 3, 0) 38%);
+    }
+    .sv-lema {
+      position: absolute;
+      left: 60px;
+      top: 90px;
+      width: 420px;
+      z-index: 2;
+      text-align: center;
+      color: #d4af37;
+    }
+    .sv-marca { font-size: 30px; font-weight: 800; letter-spacing: 8px; text-transform: uppercase; line-height: 1.4; }
+    .sv-lema-linha { height: 3px; background: #d4af37; margin: 34px 40px; opacity: 0.7; }
+    .sv-lema-texto { font-size: 44px; font-weight: 800; line-height: 1.2; text-transform: uppercase; color: #fff; }
+
+    .sv-titulo { position: relative; z-index: 3; margin-top: -90px; text-align: center; flex-shrink: 0; }
+    .sv-t1 { font-size: 150px; line-height: 0.95; font-weight: 900; font-style: italic; text-transform: uppercase; }
+    .sv-t2 {
+      font-size: 196px;
+      line-height: 1.05;
+      font-weight: 900;
+      font-style: italic;
+      text-transform: uppercase;
+      padding: 0 24px;
+      background: linear-gradient(180deg, #f5d060 10%, #d4af37 55%, #a8842a 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .sv-chamada { margin-top: 18px; text-align: center; font-size: 60px; line-height: 1.15; font-weight: 800; font-style: italic; text-transform: uppercase; flex-shrink: 0; }
+    .sv-chamada span { color: #f5d060; }
+
+    .sv-prova { display: flex; align-items: center; padding: 0 60px; margin-top: 44px; flex-shrink: 0; }
+    .sv-apoio { width: 560px; flex-shrink: 0; }
+    .sv-apoio img { display: block; width: 100%; border-radius: 18px; border: 3px solid #d4af37; }
+    .sv-legendas { display: flex; margin-top: 16px; }
+    .sv-legendas div {
+      flex: 1;
+      margin: 0 30px;
+      padding: 8px 0;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #d4af37, #f5d060);
+      color: #060503;
+      font-size: 32px;
+      font-weight: 900;
+      text-align: center;
+      text-transform: uppercase;
+    }
+    .sv-beneficios { flex: 1; padding-left: 44px; }
+    .sv-beneficio { display: flex; align-items: center; font-size: 38px; line-height: 1.15; font-weight: 700; padding: 15px 0; }
+    .sv-beneficio::before {
+      content: '';
+      width: 20px;
+      height: 20px;
+      margin-right: 22px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      background: #d4af37;
+    }
+
+    .sv-cta {
+      margin: 44px 60px 0;
+      padding: 22px 10px;
+      border-radius: 60px;
+      background: linear-gradient(135deg, #d4af37, #f5d060, #d4af37);
+      color: #060503;
+      font-size: 66px;
+      font-weight: 900;
+      font-style: italic;
+      text-align: center;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+    .sv-contato { display: flex; align-items: center; justify-content: center; margin-top: 30px; flex-shrink: 0; }
+    .sv-contato-rotulo {
+      margin-right: 28px;
+      padding: 12px 22px;
+      border-radius: 14px;
+      background: #25d366;
+      color: #fff;
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    .sv-contato-numero { font-size: 90px; font-weight: 900; }
+
     /* Arte pronta (imagem) e video ocupam a tela toda */
     .cheio { background: #000; }
     .cheio img, .cheio video {
@@ -251,6 +356,26 @@
         if (s.tipo === 'video') {
           return '<video src="' + esc(s.arquivo) + '" muted playsinline preload="auto"></video>';
         }
+        if (s.tipo === 'servico') {
+          h += '<div class="sv-topo">';
+          if (s.foto) h += '<img class="sv-foto" src="' + esc(s.foto) + '" alt="">';
+          h += '<div class="sv-lema"><div class="sv-marca">' + esc(MARCA) + '</div>';
+          if (s.lema && s.lema.length) h += '<div class="sv-lema-linha"></div><div class="sv-lema-texto">' + s.lema.map(esc).join('<br>') + '</div>';
+          h += '</div></div>';
+          h += '<div class="sv-titulo"><div class="sv-t1">' + esc(s.titulo1) + '</div><div class="sv-t2">' + esc(s.titulo2) + '</div></div>';
+          if (s.chamada1 || s.chamada2) h += '<div class="sv-chamada">' + esc(s.chamada1) + '<br><span>' + esc(s.chamada2) + '</span></div>';
+          h += '<div class="sv-prova">';
+          if (s.fotoApoio) {
+            h += '<div class="sv-apoio"><img src="' + esc(s.fotoApoio) + '" alt="">';
+            if (s.legendas && s.legendas.length) h += '<div class="sv-legendas">' + s.legendas.map(function(l) { return '<div>' + esc(l) + '</div>'; }).join('') + '</div>';
+            h += '</div>';
+          }
+          h += '<div class="sv-beneficios">' + (s.beneficios || []).map(function(b) { return '<div class="sv-beneficio">' + esc(b) + '</div>'; }).join('') + '</div>';
+          h += '</div>';
+          if (s.cta) h += '<div class="sv-cta">' + esc(s.cta) + '</div>';
+          if (s.contato) h += '<div class="sv-contato">' + (s.contatoRotulo ? '<div class="sv-contato-rotulo">' + esc(s.contatoRotulo) + '</div>' : '') + '<div class="sv-contato-numero">' + esc(s.contato) + '</div></div>';
+          return h;
+        }
         if (s.tipo === 'capa') {
           h += '<div class="miolo">';
           h += '<div class="capa-pequeno">' + esc(s.pequeno) + '</div>';
@@ -281,11 +406,15 @@
         return h;
       }
 
-      var slides = (typeof CONTEUDO !== 'undefined' ? CONTEUDO : []).filter(function(s) { return s.ativo !== false; });
+      // ?slide=N mostra so o item N da lista (mesmo desativado) e nao troca: serve para conferir uma tela
+      var fixo = Number((/[?&]slide=(\d+)/.exec(location.search || '') || [])[1]) || 0;
+      var slides = (typeof CONTEUDO !== 'undefined' ? CONTEUDO : []).filter(function(s, i) {
+        return fixo ? i === fixo - 1 : s.ativo !== false;
+      });
       var elementos = slides.map(function(s) {
         var el = document.createElement('div');
         var cheio = s.tipo === 'imagem' || s.tipo === 'video';
-        el.className = 'slide ' + (cheio ? 'cheio' : (s.tipo === 'capa' ? 'capa ' : s.tipo === 'lista' ? 'lista ' : '') + 'tema-' + (s.tema || 'noite'));
+        el.className = 'slide ' + (cheio ? 'cheio' : s.tipo === 'servico' ? 'servico' : (s.tipo === 'capa' ? 'capa ' : s.tipo === 'lista' ? 'lista ' : '') + 'tema-' + (s.tema || 'noite'));
         el.innerHTML = htmlDoSlide(s);
         // Arte ou video que nao carrega sai do rodizio em vez de deixar a tela preta
         var midia = el.querySelector('img, video');
@@ -345,6 +474,7 @@
           var tocando = video.play();
           if (tocando && tocando.catch) tocando.catch(function() { s.falhou = true; proximo(); });
         }
+        if (fixo) return;
         andarBarra(segundos);
         relogio = setTimeout(proximo, segundos * 1000);
       }

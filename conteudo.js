@@ -4,6 +4,8 @@
 //   capa    -> { pequeno, meio, grande, subtitulo }
 //   cartaz  -> { selo, titulo, linhas: [..], destaque, rodape, tema }
 //   lista   -> { titulo, itens: [..], rodape, tema }
+//   servico -> { foto, lema: [..], titulo1, titulo2, chamada1, chamada2, fotoApoio, legendas: [..],
+//                beneficios: [..], cta, contatoRotulo, contato }   anuncio de um servico, com textos nitidos
 //   imagem  -> { arquivo }   arte pronta em pe, 1080 x 1920
 //   video   -> { arquivo }   video em pe, sem som (toca ate o fim)
 //
@@ -22,6 +24,25 @@ var CONTEUDO = [
     segundos: 6
   },
   {
+    // Refeito a partir da arte da cliente, que so existe em 360 x 638 e ficava borrada na TV
+    tipo: "servico",
+    foto: "artes/protese-homem.jpg",
+    lema: ["Confiança se vê", "no espelho"],
+    titulo1: "Prótese",
+    titulo2: "Capilar",
+    chamada1: "Cabelo novo,",
+    chamada2: "autoestima de volta!",
+    fotoApoio: "artes/protese-antes-depois.jpg",
+    legendas: ["Antes", "Depois"],
+    beneficios: ["Resultado natural", "Procedimento seguro", "Aplicação rápida", "Mais confiança"],
+    cta: "Agende seu horário!",
+    contatoRotulo: "WhatsApp",
+    contato: "43 99692-8288",
+    segundos: 12,
+    ativo: false
+  },
+  {
+    // Arte original da cliente, guardada para comparar
     tipo: "imagem",
     arquivo: "artes/protese-capilar.jpg",
     segundos: 12
