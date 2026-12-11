@@ -22,7 +22,8 @@ var CONTEUDO = [
     meio: "do",
     grande: "Paraguai",
     subtitulo: "Seja bem-vindo",
-    segundos: 6
+    segundos: 6,
+    ativo: false
   },
   {
     // Arte da cliente. O player usa a grande so quando a tela desenha em 4K
@@ -76,7 +77,8 @@ var CONTEUDO = [
   {
     tipo: "imagem",
     arquivo: "artes/exemplo-arte.svg",
-    segundos: 8
+    segundos: 8,
+    ativo: false
   },
   {
     tipo: "cartaz",
