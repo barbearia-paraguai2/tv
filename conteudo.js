@@ -67,6 +67,13 @@ var CONTEUDO = [
     ativo: false
   },
   {
+    // Paraguai Midia: convite para anunciar na TV
+    tipo: "imagem",
+    arquivo: "artes/paraguai-midia.jpg",
+    arquivoGrande: "artes/paraguai-midia-4k.jpg",
+    segundos: 10
+  },
+  {
     tipo: "imagem",
     arquivo: "artes/exemplo-arte.svg",
     segundos: 8
