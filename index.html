@@ -293,8 +293,15 @@
   </div>
 
   <script>
-    // Ligado pela vigia quando ha conteudo novo no site: o rodizio recarrega na proxima troca de tela
+    // Lista nova que a vigia achou no site: entra no rodizio na proxima troca de tela, sem recarregar
+    // a pagina (recarregar tira a TV da tela cheia e a barra do navegador volta a aparecer).
+    var listaNova = null;
+    // Codigo novo da pagina: so reabre quando a TV ja esta fora da tela cheia
     var recarregar = false;
+
+    function emTelaCheia() {
+      return !!(document.fullscreenElement || document.webkitFullscreenElement);
+    }
 
     function iniciar(versao) {
       var palco = document.getElementById('palco');
@@ -352,7 +359,7 @@
       }
 
       function midia(caminho) {
-        return esc(caminho) + '?v=' + versao;
+        return esc(caminho) + '?v=' + versaoAtual;
       }
 
       function marca() {
@@ -420,10 +427,27 @@
 
       // ?slide=N mostra so o item N da lista (mesmo desativado) e nao troca: serve para conferir uma tela
       var fixo = Number((/[?&]slide=(\d+)/.exec(location.search || '') || [])[1]) || 0;
-      var slides = (typeof CONTEUDO !== 'undefined' ? CONTEUDO : []).filter(function(s, i) {
-        return fixo ? i === fixo - 1 : s.ativo !== false;
-      });
-      var elementos = slides.map(function(s) {
+      var versaoAtual = versao;
+      var slides = [];
+      var elementos = [];
+      var atual = -1;
+      var relogio = null;
+
+      // Monta as telas da lista CONTEUDO. Roda de novo, no lugar, quando o site tem lista nova.
+      function montar() {
+        elementos.forEach(function(el) {
+          var v = el.querySelector('video');
+          if (v) { v.pause(); v.removeAttribute('src'); v.load(); }
+          el.parentNode.removeChild(el);
+        });
+        atual = -1;
+        slides = (typeof CONTEUDO !== 'undefined' ? CONTEUDO : []).filter(function(s, i) {
+          return fixo ? i === fixo - 1 : s.ativo !== false;
+        });
+        elementos = slides.map(criarTela);
+      }
+
+      function criarTela(s) {
         var el = document.createElement('div');
         var cheio = s.tipo === 'imagem' || s.tipo === 'video';
         el.className = 'slide ' + (cheio ? 'cheio' : s.tipo === 'servico' ? 'servico' : (s.tipo === 'capa' ? 'capa ' : s.tipo === 'lista' ? 'lista ' : '') + 'tema-' + (s.tema || 'noite'));
@@ -433,10 +457,8 @@
         if (midia) midia.addEventListener('error', function() { s.falhou = true; });
         palco.insertBefore(el, barra);
         return el;
-      });
-
-      var atual = -1;
-      var relogio = null;
+      }
+      montar();
 
       function andarBarra(segundos) {
         barra.style.transition = 'none';
@@ -447,6 +469,18 @@
       }
 
       function proximo() {
+        if (recarregar && !emTelaCheia()) {
+          abrirDeNovo();
+          return;
+        }
+        if (listaNova !== null) {
+          var texto = listaNova;
+          listaNova = null;
+          clearTimeout(relogio);
+          carregarLista(texto);
+          versaoAtual = assinatura(texto);
+          montar();
+        }
         var n = slides.length;
         if (!n) return;
         var i = atual;
@@ -454,16 +488,12 @@
           i = (i + 1) % n;
           if (!slides[i].falhou) break;
         }
-        if (recarregar) {
-          abrirDeNovo();
-          return;
-        }
         mostrar(i);
       }
 
       function mostrar(i) {
         clearTimeout(relogio);
-        if (atual >= 0) {
+        if (atual >= 0 && elementos[atual]) {
           elementos[atual].classList.remove('ativo');
           var videoAnterior = elementos[atual].querySelector('video');
           if (videoAnterior) videoAnterior.pause();
@@ -531,20 +561,23 @@
       location.replace(location.pathname + '?' + busca.join('&'));
     }
 
-    // Compara o que esta no site com o que esta rodando. So marca para recarregar depois de
-    // conseguir falar com o site: sem internet, a TV continua passando o que ja tem.
+    // Compara o que esta no site com o que esta rodando. So mexe depois de conseguir falar
+    // com o site: sem internet, a TV continua passando o que ja tem.
+    // - Lista nova (conteudo.js): troca as telas no lugar, sem recarregar. A TV fica em tela cheia.
+    // - Pagina nova (index.html) ou muitas horas aberta: so reabre se a TV ja estiver fora da
+    //   tela cheia, porque reabrir faz a barra do navegador aparecer.
     function vigiar(listaRodando) {
-      var paginaRodando = null;
+      var paginaRodando = null; // a primeira leitura do site vira a referencia
       var aberta = Date.now();
-      fetch(location.href, { cache: 'force-cache' }).then(function(r) { return r.text(); }).then(function(t) {
-        paginaRodando = t;
-      }, function() {});
 
       setInterval(function() {
         Promise.all([buscar('conteudo.js'), buscar(location.pathname)]).then(function(novo) {
-          var listaMudou = listaRodando === null || novo[0] !== listaRodando;
-          var paginaMudou = paginaRodando !== null && novo[1] !== paginaRodando;
-          if (listaMudou || paginaMudou || Date.now() - aberta > REABRIR_APOS) recarregar = true;
+          if (listaRodando === null || novo[0] !== listaRodando) {
+            listaRodando = novo[0];
+            listaNova = novo[0];
+          }
+          if (paginaRodando === null) paginaRodando = novo[1];
+          if (novo[1] !== paginaRodando || Date.now() - aberta > REABRIR_APOS) recarregar = true;
         }, function() {});
       }, CONFERIR_A_CADA);
     }

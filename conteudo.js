@@ -1,5 +1,5 @@
 // Rodizio da TV. A ordem dos itens e a ordem na tela.
-// A TV confere este arquivo a cada 2 minutos e se recarrega sozinha quando ele muda.
+// A TV confere este arquivo a cada 2 minutos e troca as telas sozinha quando ele muda (sem recarregar).
 //
 // Tipos:
 //   capa    -> { pequeno, meio, grande, subtitulo }
