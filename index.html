@@ -18,7 +18,7 @@
     }
 
     /* Tela em pe, sempre desenhada em 1080x1920. O script ajusta o tamanho e, se a TV
-       nao gira a imagem sozinha (?giro=1 ou 2), deita o conteudo para ele aparecer em pe. */
+       nao gira a imagem sozinha (na TV do salao: GIRO_DA_TV), deita o conteudo para ele aparecer em pe. */
     #palco {
       position: absolute;
       top: 0;
@@ -314,13 +314,26 @@
       return !!(document.fullscreenElement || document.webkitFullscreenElement);
     }
 
+    // Sentido em que a TV do salao esta pendurada: giro 2 (anti-horario, conferido nela em 09/12).
+    // ('1' seria a TV girada no sentido horario, com o logo da Samsung na esquerda.)
+    // Todo endereco aberto na TV usa este giro, venha de onde vier: /tv/2, o /tv/1 do teste,
+    // a pagina sem nada no fim ou um quadradinho antigo do historico do navegador. Assim nenhum
+    // endereco deixa a tela de ponta-cabeca. Os videos precisam do arquivoGiro deste numero.
+    var GIRO_DA_TV = '2';
+
+    // E a TV? Endereco com ?giro (qualquer numero) ou o navegador de uma TV Samsung.
+    // Celular e computador sem ?giro mostram a tela em pe, sem girar.
+    function ehATV() {
+      return /[?&]giro=/.test(location.search || '') || /Tizen|SMART-TV/i.test(navigator.userAgent || '');
+    }
+
     function iniciar(versao) {
       var palco = document.getElementById('palco');
       var barra = document.getElementById('barra');
 
-      // ?giro=1: TV girada no sentido horario (logo da Samsung na esquerda). ?giro=2: anti-horario.
-      // Sem o parametro (celular, computador ou aparelho que ja gira a imagem) so ajusta o tamanho.
-      var giro = (/[?&]giro=([12])/.exec(location.search || '') || [])[1];
+      // Na TV, deita o conteudo no sentido em que ela esta pendurada (GIRO_DA_TV).
+      // Fora dela (celular, computador) so ajusta o tamanho.
+      var giro = ehATV() ? GIRO_DA_TV : null;
 
       // Quantos pixels de verdade a tela usa para cada ponto do palco de 1080x1920.
       // Perto de 1: a TV desenha em Full HD. Perto de 2: desenha em 4K e vale carregar a arte grande.

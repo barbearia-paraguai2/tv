@@ -9,5 +9,8 @@ Rodízio de conteúdo (promoções, serviços, artes e vídeos) para a TV em pé
 ## Como abrir
 
 - Celular ou computador: `https://barbearia-paraguai2.github.io/tv/`
-- TV que não gira a imagem sozinha: `?giro=1` se ela foi girada no sentido horário
-  (logo na esquerda) ou `?giro=2` se foi no anti-horário.
+- TV do salão: `https://barbearia-paraguai2.github.io/tv/2`
+- A TV não gira a imagem sozinha: o player deita o conteúdo no sentido em que ela está
+  pendurada (`GIRO_DA_TV` no `index.html`: `'2'` = girada no anti-horário; `'1'` = no horário,
+  logo na esquerda). Qualquer endereço com `?giro` (até o `/tv/1` do teste de 09/12) e o
+  navegador de TV Samsung usam esse giro, para nenhum endereço antigo deixar a tela de ponta-cabeça.
