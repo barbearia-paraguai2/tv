@@ -75,6 +75,12 @@ var CONTEUDO = [
     segundos: 10
   },
   {
+    // Parceiro: Coonecta (protecao veicular). Video em pe 720x1280, 15 s, sem som. Entrou em 21/12.
+    tipo: "video",
+    arquivo: "artes/coonecta-protecao-veicular.mp4",
+    segundos: 16
+  },
+  {
     tipo: "imagem",
     arquivo: "artes/exemplo-arte.svg",
     segundos: 8,
