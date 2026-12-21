@@ -275,6 +275,17 @@
       display: block;
     }
 
+    /* Video com ?giro: a TV nao gira <video> por CSS (desenha o video direto na tela, sem o giro
+       do palco). Entao o video usa um arquivo ja girado e fica fora do palco, sem transform,
+       no mesmo lugar que o palco ocupa na tela. */
+    .video-deitado {
+      position: fixed;
+      display: none;
+      background: #000;
+      object-fit: fill;
+      z-index: 10;
+    }
+
     /* Tempo do slide */
     #barra {
       position: absolute;
@@ -333,6 +344,25 @@
             : 'translate(' + ox + 'px, ' + (oy + 1080 * s) + 'px) rotate(-90deg) scale(' + s + ')';
         }
         pixelsPorPonto = s * (window.devicePixelRatio || 1);
+        if (elementos && elementos[atual] && elementos[atual]._video) encaixar(elementos[atual]._video);
+      }
+
+      // Arquivo do video ja girado para o giro desta TV (arquivoGiro1 / arquivoGiro2), se houver
+      function arquivoDeitado(s) {
+        return giro ? s['arquivoGiro' + giro] : null;
+      }
+
+      // Poe o video deitado exatamente sobre o palco (a caixa do palco girado, na tela)
+      function encaixar(v) {
+        var r = palco.getBoundingClientRect();
+        v.style.left = r.left + 'px';
+        v.style.top = r.top + 'px';
+        v.style.width = r.width + 'px';
+        v.style.height = r.height + 'px';
+      }
+
+      function videoDe(el) {
+        return el._video || el.querySelector('video');
       }
       window.addEventListener('resize', ajustar);
       ajustar();
@@ -373,6 +403,7 @@
           return '<img src="' + midia(s.arquivoGrande && pixelsPorPonto > 1.2 ? s.arquivoGrande : s.arquivo) + '" alt="">';
         }
         if (s.tipo === 'video') {
+          if (arquivoDeitado(s)) return ''; // o video fica fora do palco (veja criarTela)
           return '<video src="' + midia(s.arquivo) + '" muted playsinline preload="auto"></video>';
         }
         if (s.tipo === 'servico') {
@@ -436,8 +467,9 @@
       // Monta as telas da lista CONTEUDO. Roda de novo, no lugar, quando o site tem lista nova.
       function montar() {
         elementos.forEach(function(el) {
-          var v = el.querySelector('video');
+          var v = videoDe(el);
           if (v) { v.pause(); v.removeAttribute('src'); v.load(); }
+          if (el._video) el._video.parentNode.removeChild(el._video);
           el.parentNode.removeChild(el);
         });
         atual = -1;
@@ -452,9 +484,21 @@
         var cheio = s.tipo === 'imagem' || s.tipo === 'video';
         el.className = 'slide ' + (cheio ? 'cheio' : s.tipo === 'servico' ? 'servico' : (s.tipo === 'capa' ? 'capa ' : s.tipo === 'lista' ? 'lista ' : '') + 'tema-' + (s.tema || 'noite'));
         el.innerHTML = htmlDoSlide(s);
+        var deitado = s.tipo === 'video' && arquivoDeitado(s);
+        if (deitado) {
+          var v = document.createElement('video');
+          v.className = 'video-deitado';
+          v.muted = true;
+          v.setAttribute('muted', '');
+          v.setAttribute('playsinline', '');
+          v.preload = 'auto';
+          v.src = midia(deitado);
+          document.body.appendChild(v);
+          el._video = v;
+        }
         // Arte ou video que nao carrega sai do rodizio em vez de deixar a tela preta
-        var midia = el.querySelector('img, video');
-        if (midia) midia.addEventListener('error', function() { s.falhou = true; });
+        var carga = el._video || el.querySelector('img, video');
+        if (carga) carga.addEventListener('error', function() { s.falhou = true; });
         palco.insertBefore(el, barra);
         return el;
       }
@@ -495,8 +539,9 @@
         clearTimeout(relogio);
         if (atual >= 0 && elementos[atual]) {
           elementos[atual].classList.remove('ativo');
-          var videoAnterior = elementos[atual].querySelector('video');
+          var videoAnterior = videoDe(elementos[atual]);
           if (videoAnterior) videoAnterior.pause();
+          if (elementos[atual]._video) elementos[atual]._video.style.display = 'none';
         }
         atual = i;
         var s = slides[i];
@@ -504,7 +549,11 @@
         el.classList.add('ativo');
 
         var segundos = s.segundos || 8;
-        var video = el.querySelector('video');
+        var video = videoDe(el);
+        if (el._video) {
+          encaixar(el._video);
+          el._video.style.display = 'block';
+        }
         if (video) {
           // O video dita o tempo; o limite evita travar o rodizio se ele nao tocar
           segundos = s.segundos || 60;

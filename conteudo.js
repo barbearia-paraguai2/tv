@@ -8,7 +8,9 @@
 //   servico -> { foto, lema: [..], titulo1, titulo2, chamada1, chamada2, fotoApoio, legendas: [..],
 //                beneficios: [..], cta, contatoRotulo, contato }   anuncio de um servico, com textos nitidos
 //   imagem  -> { arquivo, arquivoGrande }   arte pronta em pe: 1080 x 1920 e, se tiver, a mesma em 2160 x 3840
-//   video   -> { arquivo }   video em pe, sem som (toca ate o fim)
+//   video   -> { arquivo, arquivoGiro2 }   video em pe, sem som (toca ate o fim).
+//              arquivoGiro2 = o mesmo video ja girado 90 graus no sentido horario: a TV em pe
+//              (endereco /tv/2) nao gira video sozinha e, sem ele, o video aparece de lado.
 //
 // Em qualquer item: segundos (tempo na tela, padrao 8), tema ("noite", "ouro" ou "claro")
 // e ativo: false para tirar do rodizio sem apagar.
@@ -78,6 +80,7 @@ var CONTEUDO = [
     // Parceiro: Coonecta (protecao veicular). Video em pe 720x1280, 15 s, sem som. Entrou em 21/12.
     tipo: "video",
     arquivo: "artes/coonecta-protecao-veicular.mp4",
+    arquivoGiro2: "artes/coonecta-protecao-veicular-giro2.mp4",
     segundos: 16
   },
   {
