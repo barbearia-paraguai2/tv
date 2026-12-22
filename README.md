@@ -21,9 +21,12 @@ Rodízio de conteúdo (promoções, serviços, artes e vídeos) para a TV em pé
   (20 s, 1 min, 2 min, depois 5 min) e volta sozinho. O OK do controle faz tentar de novo na hora.
 - Com a TV desligada e o navegador aberto, o navegador recusa tocar vídeo sem som. Até 22/12 o
   player tirava o vídeo de vez nessa hora e ele só voltava recarregando a página.
-- TV religada depois de minutos ou horas: as telas são montadas de novo, do zero.
+- TV religada depois de minutos ou horas: as telas são montadas de novo, do zero, assim que o
+  site responde (a internet demora a voltar depois de religar).
 - Enquanto algo está falhando aparece uma linha pequena no pé da tela, por exemplo
-  `p2 | 4 video 2x AbortError` (player 2, tela 4, 2 falhas seguidas). Uma foto dela diz o que houve.
+  `p3 | 4 video 2x nao comecou` (player 3, tela 4, 2 falhas seguidas). Uma foto dela diz o que houve.
+- Nesta TV (Samsung 2023) o vídeo é baixado da internet a cada vez que toca, e só o tempo do vídeo
+  andando prova que ele toca: o navegador pode avisar "tocando" com o vídeo parado.
 - TV que liga antes de a internet conectar: o player tenta de novo a cada 5 s.
 
 ## Como a TV pega as mudanças

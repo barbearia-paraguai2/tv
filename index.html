@@ -322,7 +322,7 @@
   <script>
     // Versao do player (esta pagina). Sobe a cada mudanca que a TV precisa pegar. O conteudo.js
     // pode exigir um numero minimo (PLAYER_MINIMO): ai a TV reabre a pagina ate em tela cheia.
-    var PLAYER = 2;
+    var PLAYER = 3;
 
     // Lista nova que a vigia achou no site: entra no rodizio na proxima troca de tela, sem recarregar
     // a pagina (recarregar tira a TV da tela cheia e a barra do navegador volta a aparecer).
@@ -524,6 +524,7 @@
       var ultimaTroca = 0;    // hora da ultima troca de tela
       var duracao = 0;        // tempo previsto da tela atual, em ms
       var conferindo = false; // conferindo se o site responde, antes de reabrir a pagina
+      var testandoRede = false; // conferindo se a internet voltou, depois de a TV religar
 
       var nota = document.createElement('div');
       nota.id = 'nota';
@@ -691,7 +692,7 @@
 
       // Linha pequena no pe da tela enquanto alguma arte ou video esta falhando: numa foto da TV
       // da para saber o que houve sem ir ate o salao. Some quando tudo volta a funcionar.
-      // Exemplo: "p2 | 4 video 2x NotAllowedError" = player 2, tela 4 (um video), 2 falhas seguidas.
+      // Exemplo: "p3 | 4 video 2x nao comecou" = player 3, tela 4 (um video), 2 falhas seguidas.
       function anotar() {
         var partes = [];
         elementos.forEach(function(el, i) {
@@ -732,9 +733,15 @@
         var agora = Date.now();
         if (ultimaTroca && agora - ultimaTroca > duracao + DORMIU) acordouEm = agora;
         ultimaTroca = agora;
-        if (acordouEm && (agora - acordouEm >= FIRME || agora < acordouEm)) {
-          acordouEm = 0;
-          remontar = true;
+        if (acordouEm && (agora - acordouEm >= FIRME || agora < acordouEm) && !testandoRede) {
+          // So monta de novo com o site respondendo: nesta TV o video e buscado na internet a
+          // cada vez, e a internet demora a voltar depois de religar. Ate la o video espera.
+          testandoRede = true;
+          buscar('conteudo.js').then(function() {
+            testandoRede = false;
+            acordouEm = 0;
+            remontar = true;
+          }, function() { testandoRede = false; });
         }
         if (listaNova !== null) {
           carregarLista(listaNova);
@@ -809,8 +816,9 @@
             }
             falhou(el, false, motivo);
           };
-          video.onplaying = tocou;
-          video.ontimeupdate = function() { if (video.currentTime > 0) tocou(); };
+          // A unica prova de que o video toca e o tempo dele andar. Na TV Samsung o navegador
+          // pode avisar "tocando" (e aceitar o play) com o video parado, sem imagem.
+          video.ontimeupdate = function() { if (video.currentTime > 0.1) tocou(); };
           video.onended = function() {
             if (estaVez !== vez) return;
             tocou();
@@ -820,7 +828,7 @@
             video.currentTime = 0;
             var tocando = video.play();
             if (tocando && tocando.then) {
-              tocando.then(tocou, function(e) { naoTocou((e && e.name) || 'play recusado'); });
+              tocando.then(function() {}, function(e) { naoTocou((e && e.name) || 'play recusado'); });
             }
           } catch (e) {
             falhou(el, false, (e && e.name) || 'erro ao tocar');

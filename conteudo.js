@@ -115,12 +115,12 @@ var CONTEUDO = [
 // Numero minimo do player (var PLAYER no index.html). A TV que estiver rodando um player mais
 // antigo reabre a pagina sozinha para pegar o novo, mesmo em tela cheia. Reabrir tira a TV da
 // tela cheia: a barra do navegador aparece ate alguem apertar OK no controle.
-var PLAYER_MINIMO = 2;
+var PLAYER_MINIMO = 3;
 
-// Os players anteriores ao 2 nao conhecem o PLAYER_MINIMO (e tiravam do rodizio, de vez, o video
-// que falhasse uma unica vez). Este trecho faz o pedido por eles, com o que eles ja tem para
-// reabrir a pagina. No player 2 em diante ele nao faz nada. Quem acabou de reabrir e continua
-// antigo (o site ainda entregou a pagina velha) espera 15 minutos antes de tentar de novo.
+// Os players anteriores ao 2 nao tem numero nem conhecem o PLAYER_MINIMO (e tiravam do rodizio,
+// de vez, o video que falhasse uma unica vez). Este trecho faz o pedido por eles, com o que eles
+// ja tem para reabrir a pagina. No player 2 em diante ele nao faz nada. Quem acabou de reabrir e
+// continua antigo (o site ainda entregou a pagina velha) espera 15 minutos antes de tentar de novo.
 (function() {
   if (typeof window === 'undefined' || typeof PLAYER !== 'undefined' || typeof recarregar === 'undefined') return;
   var r = Number((/[?&]r=(\d+)/.exec(location.search || '') || [])[1]) || 0;
