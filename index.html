@@ -600,11 +600,15 @@
       if (/[?&]info=1/.test(location.search || '')) {
         var info = document.createElement('div');
         info.style.cssText = 'position:absolute;left:30px;top:30px;z-index:9;padding:16px 22px;border-radius:12px;' +
-          'background:rgba(0,0,0,0.8);color:#fff;font-size:34px;font-weight:700;line-height:1.4';
+          'background:rgba(0,0,0,0.8);color:#fff;font-size:34px;font-weight:700;line-height:1.4;' +
+          'max-width:980px;word-break:break-all';
         info.innerHTML = 'janela ' + window.innerWidth + ' x ' + window.innerHeight +
           '<br>densidade ' + (window.devicePixelRatio || 1) +
           '<br>pixels por ponto ' + pixelsPorPonto.toFixed(2) +
-          '<br>arte ' + (pixelsPorPonto > 1.2 ? 'grande (4K)' : 'normal (Full HD)');
+          '<br>arte ' + (pixelsPorPonto > 1.2 ? 'grande (4K)' : 'normal (Full HD)') +
+          '<br>giro ' + (giro || 'nenhum') +
+          // Como este navegador se apresenta: e por "Tizen" ou "SMART-TV" que a pagina reconhece a TV
+          '<br><span style="font-size:22px;font-weight:400">' + esc(navigator.userAgent || '') + '</span>';
         palco.appendChild(info);
       }
 
