@@ -286,6 +286,22 @@
       z-index: 10;
     }
 
+    /* Linha pequena no pe da tela quando alguma arte ou video falhou (veja anotar) */
+    #nota {
+      position: absolute;
+      left: 24px;
+      bottom: 22px;
+      z-index: 6;
+      padding: 2px 10px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.35);
+      color: #fff;
+      font-size: 20px;
+      font-weight: 500;
+      opacity: 0.6;
+    }
+    #nota:empty { display: none; }
+
     /* Tempo do slide */
     #barra {
       position: absolute;
@@ -304,6 +320,10 @@
   </div>
 
   <script>
+    // Versao do player (esta pagina). Sobe a cada mudanca que a TV precisa pegar. O conteudo.js
+    // pode exigir um numero minimo (PLAYER_MINIMO): ai a TV reabre a pagina ate em tela cheia.
+    var PLAYER = 2;
+
     // Lista nova que a vigia achou no site: entra no rodizio na proxima troca de tela, sem recarregar
     // a pagina (recarregar tira a TV da tela cheia e a barra do navegador volta a aparecer).
     var listaNova = null;
@@ -417,8 +437,12 @@
           .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       }
 
+      // Endereco de uma arte ou video. O ?v muda quando a lista muda. O &n entra depois que o
+      // arquivo deu erro ao carregar: e um endereco novo, que obriga o navegador a buscar no site
+      // de novo em vez de repetir uma copia ruim guardada nele.
+      var denovo = '';
       function midia(caminho) {
-        return esc(caminho) + '?v=' + versaoAtual;
+        return esc(caminho) + '?v=' + versaoAtual + denovo;
       }
 
       function marca() {
@@ -492,26 +516,63 @@
       var elementos = [];
       var atual = -1;
       var relogio = null;
+      // Conta cada entrada de tela. A resposta atrasada de uma tela que ja saiu (um video que
+      // demorou a responder, por exemplo) traz um numero antigo e e ignorada.
+      var vez = 0;
+      var remontar = false;   // pedido para montar as telas de novo na proxima troca
+      var acordouEm = 0;      // hora em que se notou que a TV voltou de um tempo desligada
+      var ultimaTroca = 0;    // hora da ultima troca de tela
+      var duracao = 0;        // tempo previsto da tela atual, em ms
+      var conferindo = false; // conferindo se o site responde, antes de reabrir a pagina
 
-      // Monta as telas da lista CONTEUDO. Roda de novo, no lugar, quando o site tem lista nova.
+      var nota = document.createElement('div');
+      nota.id = 'nota';
+      palco.appendChild(nota);
+
+      // Monta as telas da lista CONTEUDO. Roda de novo, no lugar, quando o site tem lista nova
+      // ou quando a TV volta de muito tempo desligada.
       function montar() {
         elementos.forEach(function(el) {
-          var v = videoDe(el);
-          if (v) { v.pause(); v.removeAttribute('src'); v.load(); }
-          if (el._video) el._video.parentNode.removeChild(el._video);
+          clearTimeout(el._refazer);
+          soltarMidia(el);
           el.parentNode.removeChild(el);
         });
         atual = -1;
+        vez++;
         slides = (typeof CONTEUDO !== 'undefined' ? CONTEUDO : []).filter(function(s, i) {
           return fixo ? i === fixo - 1 : s.ativo !== false;
         });
         elementos = slides.map(criarTela);
+        anotar();
       }
 
       function criarTela(s) {
         var el = document.createElement('div');
         var cheio = s.tipo === 'imagem' || s.tipo === 'video';
         el.className = 'slide ' + (cheio ? 'cheio' : s.tipo === 'servico' ? 'servico' : (s.tipo === 'capa' ? 'capa ' : s.tipo === 'lista' ? 'lista ' : '') + 'tema-' + (s.tema || 'noite'));
+        el._slide = s;
+        armarMidia(el);
+        palco.insertBefore(el, barra);
+        return el;
+      }
+
+      // Para o video da tela e devolve a memoria dele; o video deitado sai da pagina
+      function soltarMidia(el) {
+        var v = videoDe(el);
+        if (v) { v.pause(); v.removeAttribute('src'); v.load(); }
+        if (el._video) {
+          if (el._video.parentNode) el._video.parentNode.removeChild(el._video);
+          el._video = null;
+        }
+      }
+
+      // Cria o conteudo da tela (texto, arte ou video). Roda ao montar e, de novo, depois de
+      // uma falha da arte ou do video.
+      function armarMidia(el) {
+        var s = el._slide;
+        soltarMidia(el);
+        el._midia = (el._midia || 0) + 1;
+        denovo = s._n ? '&n=' + s._n : '';
         el.innerHTML = htmlDoSlide(s);
         var deitado = s.tipo === 'video' && arquivoDeitado(s);
         if (deitado) {
@@ -525,12 +586,120 @@
           document.body.appendChild(v);
           el._video = v;
         }
-        // Arte ou video que nao carrega sai do rodizio em vez de deixar a tela preta
+        denovo = '';
         var carga = el._video || el.querySelector('img, video');
-        if (carga) carga.addEventListener('error', function() { s.falhou = true; });
-        palco.insertBefore(el, barra);
-        return el;
+        if (!carga) return;
+        carga.addEventListener('error', function() {
+          // So vale para a midia que a tela usa agora (nao para uma que ja foi trocada)
+          if ((el._video || el.querySelector('img, video')) === carga) falhou(el, true, 'nao carregou');
+        });
+        // Depois de um erro ao carregar: assim que a midia nova carrega, a tela volta ao rodizio
+        carga.addEventListener(carga.tagName === 'IMG' ? 'load' : 'canplay', function() {
+          if (el._semCarga && (el._video || el.querySelector('img, video')) === carga) deuCerto(el);
+        });
       }
+
+      // Arte ou video que falha sai do rodizio so por um tempo e volta sozinho. (Ate 22/12 saia
+      // de vez, ate alguem recarregar a pagina: bastou uma falha para o video sumir da TV.)
+      // Tempo de fora apos 1, 2, 3 e 4 ou mais falhas seguidas, em segundos:
+      var ESPERAS = [20, 60, 120, 300];
+
+      function disponivel(el) {
+        // Pagina escondida (TV desligada com o navegador aberto, outro aplicativo na frente): o
+        // navegador recusa tocar video, entao o video nem e tentado e volta quando a pagina
+        // aparecer. TV que acabou de religar: o video espera as telas serem montadas de novo
+        // (veja proximo).
+        if ((document.hidden || acordouEm) && videoDe(el)) return false;
+        // Espera maior que a maior das ESPERAS so acontece se o relogio da TV andou para tras
+        var falta = el._volta - Date.now();
+        return !el._refazer && !(falta > 0 && falta <= 600000);
+      }
+
+      // quebrou: a midia nao carregou ou deu erro, e precisa ser criada de novo
+      function marcarFalha(el, quebrou, motivo) {
+        if (elementos.indexOf(el) === -1 || el._refazer) return;
+        var agora = Date.now();
+        // Duas noticias da mesma falha (o play recusado e, logo depois, o erro do mesmo video)
+        // contam uma vez so: so conta de novo se a espera ja acabou ou se a midia ja e outra
+        if (!(el._volta > agora) || el._contada !== el._midia) {
+          el._falhas = (el._falhas || 0) + 1;
+          el._volta = agora + ESPERAS[Math.min(el._falhas, ESPERAS.length) - 1] * 1000;
+        }
+        el._contada = el._midia;
+        el._motivo = motivo || el._motivo || '';
+        if (quebrou) {
+          el._semCarga = true;
+          el._slide._n = (el._slide._n || 0) + 1;
+        }
+        // Midia quebrada ou segunda falha seguida: cria a midia de novo, do zero, um pouco antes
+        // de a tela voltar ao rodizio (para dar tempo de carregar)
+        if (quebrou || el._falhas >= 2) {
+          el._refazer = setTimeout(function() {
+            el._refazer = null;
+            if (elementos.indexOf(el) !== -1) armarMidia(el);
+          }, Math.max(el._volta - agora - 15000, 3000));
+        }
+        anotar();
+      }
+
+      function falhou(el, quebrou, motivo) {
+        marcarFalha(el, quebrou, motivo);
+        // Estava na tela: passa para a proxima agora, em vez de ficar parada
+        if (el === elementos[atual] && !disponivel(el)) proximo();
+      }
+
+      function deuCerto(el) {
+        el._semCarga = false;
+        if (!el._falhas) return;
+        el._falhas = 0;
+        el._volta = 0;
+        el._motivo = '';
+        anotar();
+      }
+
+      // OK no controle (tecla ou clique), internet de volta ou TV religada: quem estava de fora
+      // por falha tenta de novo ja, sem esperar o tempo acabar
+      function tentarDeNovo() {
+        elementos.forEach(function(el) {
+          if (el._refazer) {
+            clearTimeout(el._refazer);
+            el._refazer = null;
+            armarMidia(el);
+          }
+          el._falhas = 0;
+          el._volta = 0;
+          el._semCarga = false;
+        });
+        anotar();
+      }
+      document.addEventListener('click', tentarDeNovo);
+      document.addEventListener('keydown', tentarDeNovo);
+      window.addEventListener('online', tentarDeNovo);
+
+      // Pagina que ficou escondida por um bom tempo (TV desligada, outro aplicativo na frente)
+      // e voltou a aparecer: conta como TV religada (veja proximo)
+      var escondeu = 0;
+      document.addEventListener('visibilitychange', function() {
+        if (document.hidden) {
+          escondeu = Date.now();
+          return;
+        }
+        if (escondeu && Date.now() - escondeu > DORMIU) acordouEm = Date.now();
+        escondeu = 0;
+        tentarDeNovo();
+      });
+
+      // Linha pequena no pe da tela enquanto alguma arte ou video esta falhando: numa foto da TV
+      // da para saber o que houve sem ir ate o salao. Some quando tudo volta a funcionar.
+      // Exemplo: "p2 | 4 video 2x NotAllowedError" = player 2, tela 4 (um video), 2 falhas seguidas.
+      function anotar() {
+        var partes = [];
+        elementos.forEach(function(el, i) {
+          if (el._falhas) partes.push((i + 1) + ' ' + el._slide.tipo + ' ' + el._falhas + 'x ' + (el._motivo || ''));
+        });
+        nota.textContent = partes.length ? 'p' + PLAYER + ' | ' + partes.join(' | ') : '';
+      }
+
       montar();
 
       function andarBarra(segundos) {
@@ -541,27 +710,64 @@
         barra.style.width = '100%';
       }
 
+      // TV desligada pelo controle fica em espera, com a pagina parada na memoria; ao religar,
+      // a mesma pagina continua, mas o video (e as vezes as artes) pode nao funcionar mais, sem
+      // nenhum aviso. Entao, quando passa muito mais tempo que a tela devia durar (DORMIU), as
+      // telas sao montadas de novo, do zero. So depois de FIRME segundos seguidos funcionando:
+      // em espera a TV acorda sozinha por poucos segundos de tempos em tempos, e montar tudo a
+      // cada vez baixaria o video a noite inteira. (A internet tambem demora a voltar.)
+      var DORMIU = 60 * 1000;
+      var FIRME = 20 * 1000;
+
       function proximo() {
-        if (recarregar && !emTelaCheia()) {
-          abrirDeNovo();
-          return;
+        clearTimeout(relogio);
+        if (deveReabrir() && !conferindo) {
+          // So reabre com o site respondendo agora: sem internet, reabrir deixaria a TV numa
+          // pagina de erro do navegador. Enquanto confere, o rodizio segue.
+          conferindo = true;
+          buscar(location.pathname).then(abrirDeNovo, function() {});
+          // Sem resposta, ou se a pagina nao reabriu: libera para tentar de novo depois
+          setTimeout(function() { conferindo = false; }, 60000);
+        }
+        var agora = Date.now();
+        if (ultimaTroca && agora - ultimaTroca > duracao + DORMIU) acordouEm = agora;
+        ultimaTroca = agora;
+        if (acordouEm && (agora - acordouEm >= FIRME || agora < acordouEm)) {
+          acordouEm = 0;
+          remontar = true;
         }
         if (listaNova !== null) {
-          var texto = listaNova;
+          carregarLista(listaNova);
+          versaoAtual = assinatura(listaNova);
           listaNova = null;
-          clearTimeout(relogio);
-          carregarLista(texto);
-          versaoAtual = assinatura(texto);
+          remontar = true;
+        }
+        if (remontar) {
+          remontar = false;
           montar();
         }
         var n = slides.length;
-        if (!n) return;
         var i = atual;
+        var achou = false;
         for (var tentativas = 0; tentativas < n; tentativas++) {
           i = (i + 1) % n;
-          if (!slides[i].falhou) break;
+          if (disponivel(elementos[i])) {
+            achou = true;
+            break;
+          }
+        }
+        // Nada para mostrar agora (lista vazia, ou tudo de fora por falha): tenta de novo em 5 s
+        if (!achou) {
+          duracao = 5000;
+          relogio = setTimeout(proximo, duracao);
+          return;
         }
         mostrar(i);
+      }
+
+      function comecou(el) {
+        var v = videoDe(el);
+        return !!(el._tocou || (v && (v.currentTime > 0.1 || v.ended)));
       }
 
       function mostrar(i) {
@@ -573,6 +779,7 @@
           if (elementos[atual]._video) elementos[atual]._video.style.display = 'none';
         }
         atual = i;
+        var estaVez = ++vez;
         var s = slides[i];
         var el = elementos[i];
         el.classList.add('ativo');
@@ -586,14 +793,47 @@
         if (video) {
           // O video dita o tempo; o limite evita travar o rodizio se ele nao tocar
           segundos = s.segundos || 60;
-          video.currentTime = 0;
-          video.onended = proximo;
-          var tocando = video.play();
-          if (tocando && tocando.catch) tocando.catch(function() { s.falhou = true; proximo(); });
+          el._tocou = false;
+          var tocou = function() {
+            if (estaVez !== vez) return;
+            el._tocou = true;
+            deuCerto(el);
+          };
+          // Nao tocou: sai do rodizio por um tempo e tenta de novo depois (veja marcarFalha)
+          var naoTocou = function(motivo) {
+            if (estaVez !== vez || comecou(el)) return;
+            // Pagina escondida: o navegador recusa tocar. Nao e falha do video, so passa adiante.
+            if (document.hidden) {
+              proximo();
+              return;
+            }
+            falhou(el, false, motivo);
+          };
+          video.onplaying = tocou;
+          video.ontimeupdate = function() { if (video.currentTime > 0) tocou(); };
+          video.onended = function() {
+            if (estaVez !== vez) return;
+            tocou();
+            proximo();
+          };
+          try {
+            video.currentTime = 0;
+            var tocando = video.play();
+            if (tocando && tocando.then) {
+              tocando.then(tocou, function(e) { naoTocou((e && e.name) || 'play recusado'); });
+            }
+          } catch (e) {
+            falhou(el, false, (e && e.name) || 'erro ao tocar');
+            return;
+          }
+          // O tempo da tela acabou e o video nem comecou: conta como falha (logo antes da troca).
+          // Nao corta antes disso: um comeco lento ainda mostra o video, como sempre mostrou.
+          setTimeout(function() { naoTocou('nao comecou'); }, segundos * 1000 - 200);
         }
+        duracao = segundos * 1000;
         if (fixo) return;
         andarBarra(segundos);
-        relogio = setTimeout(proximo, segundos * 1000);
+        relogio = setTimeout(proximo, duracao);
       }
 
       // ?info=1 escreve na tela como este navegador desenha (para saber se a TV usa Full HD ou 4K)
@@ -606,7 +846,7 @@
           '<br>densidade ' + (window.devicePixelRatio || 1) +
           '<br>pixels por ponto ' + pixelsPorPonto.toFixed(2) +
           '<br>arte ' + (pixelsPorPonto > 1.2 ? 'grande (4K)' : 'normal (Full HD)') +
-          '<br>giro ' + (giro || 'nenhum') +
+          '<br>giro ' + (giro || 'nenhum') + ' | player ' + PLAYER +
           // Como este navegador se apresenta: e por "Tizen" ou "SMART-TV" que a pagina reconhece a TV
           '<br><span style="font-size:22px;font-weight:400">' + esc(navigator.userAgent || '') + '</span>';
         palco.appendChild(info);
@@ -620,9 +860,17 @@
     var CONFERIR_A_CADA = 2 * 60 * 1000;
     var REABRIR_APOS = 6 * 60 * 60 * 1000; // pagina aberta por muitas horas pesa na memoria da TV
 
+    // Busca no site, sem usar copia guardada. Desiste depois de 20 s: um pedido feito na hora
+    // em que a TV e desligada pode ficar sem resposta por horas.
     function buscar(endereco) {
       var sep = endereco.indexOf('?') === -1 ? '?' : '&';
-      return fetch(endereco + sep + 't=' + Date.now(), { cache: 'no-store' }).then(function(r) {
+      var opcoes = { cache: 'no-store' };
+      if (window.AbortController) {
+        var corte = new AbortController();
+        opcoes.signal = corte.signal;
+        setTimeout(function() { corte.abort(); }, 20000);
+      }
+      return fetch(endereco + sep + 't=' + Date.now(), opcoes).then(function(r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.text();
       });
@@ -632,6 +880,28 @@
       var h = 0;
       for (var i = 0; i < texto.length; i++) h = (h * 31 + texto.charCodeAt(i)) | 0;
       return String(h >>> 0);
+    }
+
+    // Ha quanto tempo o proprio player reabriu esta pagina (o r= do endereco), em ms.
+    // Sem r= no endereco, conta como muito tempo.
+    function reabriuHa() {
+      var r = Number((/[?&]r=(\d+)/.exec(location.search || '') || [])[1]) || 0;
+      return Date.now() - r;
+    }
+
+    // O conteudo.js exige um player mais novo que este?
+    function playerVelho() {
+      return typeof PLAYER_MINIMO !== 'undefined' && PLAYER < PLAYER_MINIMO;
+    }
+
+    // Reabrir a pagina tira a TV da tela cheia (a barra do navegador volta a aparecer). Por isso:
+    // - pagina nova no site, ou muitas horas aberta: so reabre com a TV ja fora da tela cheia;
+    // - player mais antigo que o PLAYER_MINIMO do conteudo.js: reabre ate em tela cheia, mas no
+    //   maximo uma vez a cada 15 minutos (se o site ainda entregar a pagina antiga, nao fica em laco).
+    var REABRIR_DE_NOVO_APOS = 15 * 60 * 1000;
+    function deveReabrir() {
+      if (recarregar && !emTelaCheia()) return true;
+      return playerVelho() && reabriuHa() > REABRIR_DE_NOVO_APOS;
     }
 
     // Abre a pagina num endereco novo (r=hora), para o navegador nao servir a copia guardada
@@ -647,7 +917,7 @@
     // com o site: sem internet, a TV continua passando o que ja tem.
     // - Lista nova (conteudo.js): troca as telas no lugar, sem recarregar. A TV fica em tela cheia.
     // - Pagina nova (index.html) ou muitas horas aberta: so reabre se a TV ja estiver fora da
-    //   tela cheia, porque reabrir faz a barra do navegador aparecer.
+    //   tela cheia, porque reabrir faz a barra do navegador aparecer (veja deveReabrir).
     function vigiar(listaRodando) {
       var paginaRodando = null; // a primeira leitura do site vira a referencia
       var aberta = Date.now();
@@ -660,6 +930,10 @@
           }
           if (paginaRodando === null) paginaRodando = novo[1];
           if (novo[1] !== paginaRodando || Date.now() - aberta > REABRIR_APOS) recarregar = true;
+          // O site tem um player mais novo que este (esta pagina veio de uma copia antiga,
+          // guardada na TV): tambem reabre, mesmo que a primeira leitura ja tenha sido a nova.
+          var noSite = Number((/var PLAYER = (\d+);/.exec(novo[1]) || [])[1]) || 0;
+          if (noSite > PLAYER && reabriuHa() > REABRIR_DE_NOVO_APOS) recarregar = true;
         }, function() {});
       }, CONFERIR_A_CADA);
     }
@@ -670,20 +944,29 @@
       document.body.appendChild(s);
     }
 
-    buscar('conteudo.js').then(function(texto) {
-      carregarLista(texto);
-      iniciar(assinatura(texto));
-      vigiar(texto);
-    }, function() {
-      // Sem internet na hora de abrir: usa a copia que o navegador tiver guardado
-      var s = document.createElement('script');
-      s.src = 'conteudo.js';
-      s.onload = function() {
-        iniciar('0');
-        vigiar(null);
-      };
-      document.body.appendChild(s);
-    });
+    function comecar() {
+      buscar('conteudo.js').then(function(texto) {
+        carregarLista(texto);
+        iniciar(assinatura(texto));
+        vigiar(texto);
+      }, function() {
+        // Sem internet na hora de abrir: usa a copia que o navegador tiver guardado
+        var s = document.createElement('script');
+        s.src = 'conteudo.js';
+        s.onload = function() {
+          iniciar('0');
+          vigiar(null);
+        };
+        // Nem a copia guardada (a TV ligou antes de o Wi-Fi conectar): tenta tudo de novo em 5 s,
+        // em vez de ficar com a tela escura ate alguem recarregar
+        s.onerror = function() {
+          document.body.removeChild(s);
+          setTimeout(comecar, 5000);
+        };
+        document.body.appendChild(s);
+      });
+    }
+    comecar();
   </script>
 </body>
 </html>
