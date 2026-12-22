@@ -78,6 +78,7 @@ var CONTEUDO = [
   },
   {
     // Parceiro: Coonecta (protecao veicular). Video em pe 720x1280, 15 s, sem som. Entrou em 21/12.
+    // 22/12: a TV tinha tirado o video do rodizio sozinha; esta linha faz ela montar as telas de novo.
     tipo: "video",
     arquivo: "artes/coonecta-protecao-veicular.mp4",
     arquivoGiro2: "artes/coonecta-protecao-veicular-giro2.mp4",
