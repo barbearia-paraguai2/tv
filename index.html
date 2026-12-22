@@ -327,6 +327,21 @@
       return /[?&]giro=/.test(location.search || '') || /Tizen|SMART-TV/i.test(navigator.userAgent || '');
     }
 
+    // Escreve o giro certo no endereco, sem recarregar. Quando a TV e desligada e ligada, o
+    // navegador reabre o ultimo endereco e pode usar uma copia antiga da pagina, guardada nele:
+    // com ?giro=2 no endereco, ate uma copia antiga abre em pe (foi um ?giro=1 guardado que
+    // deixou a TV de ponta-cabeca ao religar, em 21/12).
+    function fixarGiroNoEndereco(giro) {
+      var busca = location.search || '';
+      var nova = /[?&]giro=/.test(busca)
+        ? busca.replace(/([?&]giro=)[^&]*/, '$1' + giro)
+        : (busca ? busca + '&' : '?') + 'giro=' + giro;
+      if (nova === busca || !window.history || !history.replaceState) return;
+      try {
+        history.replaceState(null, '', location.pathname + nova + (location.hash || ''));
+      } catch (e) {}
+    }
+
     function iniciar(versao) {
       var palco = document.getElementById('palco');
       var barra = document.getElementById('barra');
@@ -334,6 +349,7 @@
       // Na TV, deita o conteudo no sentido em que ela esta pendurada (GIRO_DA_TV).
       // Fora dela (celular, computador) so ajusta o tamanho.
       var giro = ehATV() ? GIRO_DA_TV : null;
+      if (giro) fixarGiroNoEndereco(giro);
 
       // Quantos pixels de verdade a tela usa para cada ponto do palco de 1080x1920.
       // Perto de 1: a TV desenha em Full HD. Perto de 2: desenha em 4K e vale carregar a arte grande.
