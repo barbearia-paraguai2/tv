@@ -106,7 +106,7 @@ var CONTEUDO = [
     tipo: "cartaz",
     selo: "Funcionamento",
     titulo: "Segunda a sábado",
-    destaque: "8h às 19h",
+    destaque: "7h30 às 18h",
     segundos: 7
   }
 ];
